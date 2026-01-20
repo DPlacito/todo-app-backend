@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:17.6-alpine3.21
+    container_name: todo-postgres
+    environment:
+      POSTGRES_USER: bambutech
+      POSTGRES_PASSWORD: bambutech
+      POSTGRES_DB: todo_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - todo_postgres_:/var/lib/postgresql/data
+    networks:
+      - todo-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bambutech -d todo_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: todo-app-backend
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: "postgresql://bambutech:bambutech@postgres:5432/todo_db?schema=public"
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN}
+      PORT: 3000
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - todo-network
+
+volumes:
+  todo_postgres_:
+
+networks:
+  todo-network:
+    driver: bridge
